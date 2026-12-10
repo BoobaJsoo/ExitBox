@@ -1,0 +1,745 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum Service {
+  CONSIGN
+  BUYBACK
+}
+
+enum Review {
+  SUBMITTED
+  REVIEWING
+  NEEDS_INFO
+  REJECTED
+}
+
+enum Stage {
+  PRELIMINARY
+  FINAL
+}
+
+enum Decision {
+  ACCEPTED
+  REJECTED
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+  FAILED
+}
+
+enum InspectionResult {
+  PASS
+  FAIL
+}
+
+enum Custody {
+  TEMPORARY
+  STORED
+  OUT
+  MISSING
+}
+
+enum Owner {
+  SELLER
+  EXITBOX
+  BUYER
+}
+
+enum Health {
+  OK
+  DAMAGED
+  MISSING
+}
+
+enum ListingState {
+  DRAFT
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum OrderState {
+  OPEN
+  PAID
+  FULFILLED
+  CANCELLED
+  EXPIRED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum FulfillmentKind {
+  COLLECTION
+  DELIVERY
+}
+
+enum FulfillmentState {
+  REQUESTED
+  QUOTED
+  SCHEDULED
+  COMPLETED
+  FAILED
+}
+
+enum ContractState {
+  ACTIVE
+  EXPIRED
+  SOLD
+  RETURNED
+  DONATED
+  BOUGHT_BACK
+}
+
+enum ExpiryMethod {
+  RETURN
+  EXTEND
+  DONATE
+  BUYBACK
+}
+
+enum AssetKind {
+  ITEM
+  RECEIPT
+  PAYMENT
+  INSPECTION
+}
+
+enum AcquisitionKind {
+  QUICK_EXIT
+  GUARANTEE
+}
+
+model User {
+  id                         String             @id @default(cuid())
+  email                      String             @unique
+  name                       String
+  passwordHash               String
+  role                       Role               @default(CUSTOMER)
+  locale                     String             @default("zh-CN")
+  disabled                   Boolean            @default(false)
+  demo                       Boolean            @default(false)
+  createdAt                  DateTime           @default(now())
+  sessionByuser              Session[]          @relation("Session_user")
+  saleRequestByseller        SaleRequest[]      @relation("SaleRequest_seller")
+  assetByowner               Asset[]            @relation("Asset_owner")
+  quoteBystaff               Quote[]            @relation("Quote_staff")
+  quoteDecisionByseller      QuoteDecision[]    @relation("QuoteDecision_seller")
+  pickupByseller             Pickup[]           @relation("Pickup_seller")
+  pickupBystaff              Pickup[]           @relation("Pickup_staff")
+  inspectionBystaff          Inspection[]       @relation("Inspection_staff")
+  movementBystaff            Movement[]         @relation("Movement_staff")
+  acquisitionByadmin         Acquisition[]      @relation("Acquisition_admin")
+  listingPriceBystaff        ListingPrice[]     @relation("ListingPrice_staff")
+  cartItemByuser             CartItem[]         @relation("CartItem_user")
+  favoriteByuser             Favorite[]         @relation("Favorite_user")
+  orderBybuyer               Order[]            @relation("Order_buyer")
+  paymentByadmin             Payment[]          @relation("Payment_admin")
+  refundByadmin              Refund[]           @relation("Refund_admin")
+  settlementByseller         Settlement[]       @relation("Settlement_seller")
+  settlementBypaidBy         Settlement[]       @relation("Settlement_paidBy")
+  notificationByuser         Notification[]     @relation("Notification_user")
+  expenseByadmin             Expense[]          @relation("Expense_admin")
+  priceObservationByreviewer PriceObservation[] @relation("PriceObservation_reviewer")
+  demandByuser               Demand[]           @relation("Demand_user")
+  dormPlanByuser             DormPlan[]         @relation("DormPlan_user")
+  aiRecordByuser             AiRecord[]         @relation("AiRecord_user")
+  aiCorrectionByuser         AiCorrection[]     @relation("AiCorrection_user")
+  auditByactor               Audit[]            @relation("Audit_actor")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation("Session_user", fields: [userId], references: [id])
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Throttle {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  count     Int      @default(1)
+  expiresAt DateTime
+}
+
+model Category {
+  id                    String        @id @default(cuid())
+  slug                  String        @unique
+  zh                    String
+  en                    String
+  productTypeBycategory ProductType[] @relation("ProductType_category")
+  itemBycategory        Item[]
+}
+
+model ProductType {
+  id                     String             @id @default(cuid())
+  categoryId             String
+  category               Category           @relation("ProductType_category", fields: [categoryId], references: [id])
+  zh                     String
+  en                     String
+  attributes             Json               @default("[]")
+  referenceProductBytype ReferenceProduct[] @relation("ReferenceProduct_type")
+
+  @@unique([categoryId, zh])
+}
+
+model SaleRequest {
+  id              String    @id @default(cuid())
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+  sellerId        String
+  seller          User      @relation("SaleRequest_seller", fields: [sellerId], references: [id])
+  submissionKey   String
+  demo            Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  itemByrequest   Item[]    @relation("Item_request")
+
+  @@unique([sellerId, submissionKey])
+}
+
+model Item {
+  id                String       @id @default(cuid())
+  quantity          Int?
+  bestBefore        DateTime?
+  withdrawnAt       DateTime?
+  requestId         String
+  request           SaleRequest  @relation("Item_request", fields: [requestId], references: [id])
+  categoryId        String
+  category          Category     @relation(fields: [categoryId], references: [id])
+  typeName          String
+  typeNameEn        String?
+  service           Service
+  titleZh           String
+  titleEn           String?
+  descriptionZh     String       @default("")
+  descriptionEn     String       @default("")
+  condition         String
+  defects           String       @default("")
+  brand             String?
+  model             String?
+  specifications    String?
+  originalPrice     Int?
+  purchaseDate      DateTime?
+  usageMonths       Int?
+  expectedPrice     Int?
+  review            Review       @default(SUBMITTED)
+  reviewNote        String?
+  assetByitem       Asset[]      @relation("Asset_item")
+  quoteByitem       Quote[]      @relation("Quote_item")
+  pickupItemByitem  PickupItem[] @relation("PickupItem_item")
+  inspectionByitem  Inspection[] @relation("Inspection_item")
+  inventoryByitem   Inventory?   @relation("Inventory_item")
+  consignmentByitem Consignment? @relation("Consignment_item")
+  acquisitionByitem Acquisition? @relation("Acquisition_item")
+
+  @@index([requestId])
+  @@index([categoryId])
+}
+
+model Asset {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation("Asset_owner", fields: [ownerId], references: [id])
+  itemId    String?
+  item      Item?     @relation("Asset_item", fields: [itemId], references: [id])
+  orderId   String?
+  order     Order?    @relation("Asset_order", fields: [orderId], references: [id])
+  kind      AssetKind
+  mime      String
+  createdAt DateTime  @default(now())
+
+  @@index([itemId, kind])
+  @@index([orderId, kind])
+}
+
+model ImagePayload {
+  id    String @id
+  bytes Bytes
+}
+
+model Quote {
+  id                   String         @id @default(cuid())
+  itemId               String
+  item                 Item           @relation("Quote_item", fields: [itemId], references: [id])
+  staffId              String
+  staff                User           @relation("Quote_staff", fields: [staffId], references: [id])
+  version              Int
+  stage                Stage
+  price                Int
+  commissionBps        Int            @default(0)
+  fee                  Int            @default(0)
+  durationDays         Int            @default(0)
+  minimum              Int            @default(0)
+  guarantee            Int?
+  expiryMethod         ExpiryMethod   @default(RETURN)
+  notes                String         @default("")
+  adjustment           String         @default("")
+  validUntil           DateTime
+  createdAt            DateTime       @default(now())
+  quoteDecisionByquote QuoteDecision? @relation("QuoteDecision_quote")
+  consignmentByquote   Consignment?   @relation("Consignment_quote")
+  acquisitionByquote   Acquisition[]  @relation("Acquisition_quote")
+
+  @@unique([itemId, version])
+}
+
+model QuoteDecision {
+  id        String   @id @default(cuid())
+  quoteId   String   @unique
+  quote     Quote    @relation("QuoteDecision_quote", fields: [quoteId], references: [id])
+  sellerId  String
+  seller    User     @relation("QuoteDecision_seller", fields: [sellerId], references: [id])
+  decision  Decision
+  createdAt DateTime @default(now())
+}
+
+model Slot {
+  id                String        @id @default(cuid())
+  purpose           String
+  point             String
+  startsAt          DateTime
+  capacity          Int
+  pickupByslot      Pickup[]      @relation("Pickup_slot")
+  fulfillmentByslot Fulfillment[] @relation("Fulfillment_slot")
+
+  @@unique([purpose, point, startsAt])
+}
+
+model Pickup {
+  id                 String            @id @default(cuid())
+  sellerId           String
+  seller             User              @relation("Pickup_seller", fields: [sellerId], references: [id])
+  slotId             String
+  slot               Slot              @relation("Pickup_slot", fields: [slotId], references: [id])
+  staffId            String?
+  staff              User?             @relation("Pickup_staff", fields: [staffId], references: [id])
+  status             AppointmentStatus @default(BOOKED)
+  contact            String
+  address            String?
+  notes              String?
+  createdAt          DateTime          @default(now())
+  pickupItemBypickup PickupItem[]      @relation("PickupItem_pickup")
+
+  @@index([slotId, status])
+}
+
+model PickupItem {
+  id        String  @id @default(cuid())
+  pickupId  String
+  pickup    Pickup  @relation("PickupItem_pickup", fields: [pickupId], references: [id])
+  itemId    String
+  item      Item    @relation("PickupItem_item", fields: [itemId], references: [id])
+  collected Boolean @default(false)
+
+  @@unique([pickupId, itemId])
+}
+
+model Inspection {
+  id            String           @id @default(cuid())
+  itemId        String
+  item          Item             @relation("Inspection_item", fields: [itemId], references: [id])
+  staffId       String
+  staff         User             @relation("Inspection_staff", fields: [staffId], references: [id])
+  result        InspectionResult
+  identity      String
+  brand         String?
+  model         String?
+  condition     String
+  defects       String
+  functionTests String
+  createdAt     DateTime         @default(now())
+
+  @@index([itemId, createdAt])
+}
+
+model Warehouse {
+  id                  String     @id @default(cuid())
+  name                String     @unique
+  locationBywarehouse Location[] @relation("Location_warehouse")
+}
+
+model Location {
+  id                  String      @id @default(cuid())
+  warehouseId         String
+  warehouse           Warehouse   @relation("Location_warehouse", fields: [warehouseId], references: [id])
+  label               String
+  capacity            Int
+  inventoryBylocation Inventory[] @relation("Inventory_location")
+  movementByfrom      Movement[]  @relation("Movement_from")
+  movementByto        Movement[]  @relation("Movement_to")
+
+  @@unique([warehouseId, label])
+}
+
+model Inventory {
+  id                   String      @id @default(cuid())
+  sequence             Int         @unique @default(autoincrement())
+  itemId               String      @unique
+  item                 Item        @relation("Inventory_item", fields: [itemId], references: [id])
+  locationId           String?
+  location             Location?   @relation("Inventory_location", fields: [locationId], references: [id])
+  custody              Custody     @default(TEMPORARY)
+  owner                Owner       @default(SELLER)
+  health               Health      @default(OK)
+  arrivedAt            DateTime    @default(now())
+  movementByinventory  Movement[]  @relation("Movement_inventory")
+  listingByinventory   Listing?    @relation("Listing_inventory")
+  orderLineByinventory OrderLine[] @relation("OrderLine_inventory")
+  holdByinventory      Hold?       @relation("Hold_inventory")
+
+  @@index([locationId, custody])
+}
+
+model Movement {
+  id          String    @id @default(cuid())
+  inventoryId String
+  inventory   Inventory @relation("Movement_inventory", fields: [inventoryId], references: [id])
+  staffId     String
+  staff       User      @relation("Movement_staff", fields: [staffId], references: [id])
+  fromId      String?
+  from        Location? @relation("Movement_from", fields: [fromId], references: [id])
+  toId        String?
+  to          Location? @relation("Movement_to", fields: [toId], references: [id])
+  kind        String
+  note        String?
+  createdAt   DateTime  @default(now())
+}
+
+model Consignment {
+  id                      String        @id @default(cuid())
+  firstPublishedAt        DateTime?
+  itemId                  String        @unique
+  item                    Item          @relation("Consignment_item", fields: [itemId], references: [id])
+  quoteId                 String        @unique
+  quote                   Quote         @relation("Consignment_quote", fields: [quoteId], references: [id])
+  startsAt                DateTime
+  expiresAt               DateTime
+  state                   ContractState @default(ACTIVE)
+  orderLineByconsignment  OrderLine[]   @relation("OrderLine_consignment")
+  expiryTaskByconsignment ExpiryTask?   @relation("ExpiryTask_consignment")
+
+  @@index([state, expiresAt])
+}
+
+model Acquisition {
+  id        String          @id @default(cuid())
+  itemId    String          @unique
+  item      Item            @relation("Acquisition_item", fields: [itemId], references: [id])
+  quoteId   String
+  quote     Quote           @relation("Acquisition_quote", fields: [quoteId], references: [id])
+  adminId   String
+  admin     User            @relation("Acquisition_admin", fields: [adminId], references: [id])
+  kind      AcquisitionKind
+  amount    Int
+  reference String          @unique
+  createdAt DateTime        @default(now())
+}
+
+model Listing {
+  id                    String         @id @default(cuid())
+  inventoryId           String         @unique
+  inventory             Inventory      @relation("Listing_inventory", fields: [inventoryId], references: [id])
+  titleZh               String
+  titleEn               String
+  descriptionZh         String
+  descriptionEn         String
+  price                 Int
+  condition             String
+  defects               String
+  state                 ListingState   @default(DRAFT)
+  demo                  Boolean        @default(false)
+  updatedAt             DateTime       @updatedAt
+  listingPriceBylisting ListingPrice[] @relation("ListingPrice_listing")
+  cartItemBylisting     CartItem[]     @relation("CartItem_listing")
+  favoriteBylisting     Favorite[]     @relation("Favorite_listing")
+  orderLineBylisting    OrderLine[]    @relation("OrderLine_listing")
+
+  @@index([state, price])
+}
+
+model ListingPrice {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation("ListingPrice_listing", fields: [listingId], references: [id])
+  staffId   String
+  staff     User     @relation("ListingPrice_staff", fields: [staffId], references: [id])
+  price     Int
+  createdAt DateTime @default(now())
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("CartItem_user", fields: [userId], references: [id])
+  listingId String
+  listing   Listing  @relation("CartItem_listing", fields: [listingId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+}
+
+model Favorite {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation("Favorite_user", fields: [userId], references: [id])
+  listingId String
+  listing   Listing @relation("Favorite_listing", fields: [listingId], references: [id])
+
+  @@unique([userId, listingId])
+}
+
+model Order {
+  id                 String         @id @default(cuid())
+  afterSale          AfterSaleCase?
+  buyerId            String
+  buyer              User           @relation("Order_buyer", fields: [buyerId], references: [id])
+  submissionKey      String
+  state              OrderState     @default(OPEN)
+  subtotal           Int
+  deliveryFee        Int            @default(0)
+  arrivalAt          DateTime?
+  expiresAt          DateTime
+  demo               Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  assetByorder       Asset[]        @relation("Asset_order")
+  orderLineByorder   OrderLine[]    @relation("OrderLine_order")
+  holdByorder        Hold[]         @relation("Hold_order")
+  paymentByorder     Payment?       @relation("Payment_order")
+  refundByorder      Refund?        @relation("Refund_order")
+  fulfillmentByorder Fulfillment?   @relation("Fulfillment_order")
+
+  @@unique([buyerId, submissionKey])
+  @@index([state, expiresAt])
+}
+
+model OrderLine {
+  id                    String       @id @default(cuid())
+  orderId               String
+  order                 Order        @relation("OrderLine_order", fields: [orderId], references: [id])
+  listingId             String
+  listing               Listing      @relation("OrderLine_listing", fields: [listingId], references: [id])
+  inventoryId           String
+  inventory             Inventory    @relation("OrderLine_inventory", fields: [inventoryId], references: [id])
+  consignmentId         String?
+  consignment           Consignment? @relation("OrderLine_consignment", fields: [consignmentId], references: [id])
+  price                 Int
+  commission            Int          @default(0)
+  fee                   Int          @default(0)
+  settlementByorderLine Settlement?  @relation("Settlement_orderLine")
+
+  @@unique([orderId, inventoryId])
+}
+
+model Hold {
+  id          String    @id @default(cuid())
+  inventoryId String    @unique
+  inventory   Inventory @relation("Hold_inventory", fields: [inventoryId], references: [id])
+  orderId     String
+  order       Order     @relation("Hold_order", fields: [orderId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation("Payment_order", fields: [orderId], references: [id])
+  adminId   String
+  admin     User     @relation("Payment_admin", fields: [adminId], references: [id])
+  amount    Int
+  reference String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation("Refund_order", fields: [orderId], references: [id])
+  adminId   String
+  admin     User     @relation("Refund_admin", fields: [adminId], references: [id])
+  amount    Int
+  reference String   @unique
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model Fulfillment {
+  id          String           @id @default(cuid())
+  orderId     String           @unique
+  order       Order            @relation("Fulfillment_order", fields: [orderId], references: [id])
+  kind        FulfillmentKind
+  state       FulfillmentState
+  slotId      String?
+  slot        Slot?            @relation("Fulfillment_slot", fields: [slotId], references: [id])
+  reference   String           @unique
+  address     String?
+  quotedFee   Int?
+  completedAt DateTime?
+
+  @@index([slotId, state])
+}
+
+model Settlement {
+  id          String    @id @default(cuid())
+  orderLineId String    @unique
+  orderLine   OrderLine @relation("Settlement_orderLine", fields: [orderLineId], references: [id])
+  sellerId    String
+  seller      User      @relation("Settlement_seller", fields: [sellerId], references: [id])
+  amount      Int
+  eligibleAt  DateTime
+  paidAt      DateTime?
+  paidById    String?
+  paidBy      User?     @relation("Settlement_paidBy", fields: [paidById], references: [id])
+  reference   String?   @unique
+}
+
+model ExpiryTask {
+  automaticAmount Int?
+  id              String      @id @default(cuid())
+  consignmentId   String      @unique
+  consignment     Consignment @relation("ExpiryTask_consignment", fields: [consignmentId], references: [id])
+  resolution      String?
+  resolvedAt      DateTime?
+  createdAt       DateTime    @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("Notification_user", fields: [userId], references: [id])
+  code      String
+  subjectId String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value Json
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  adminId     String
+  admin       User     @relation("Expense_admin", fields: [adminId], references: [id])
+  amount      Int
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model ReferenceProduct {
+  id                        String             @id @default(cuid())
+  typeId                    String
+  type                      ProductType        @relation("ReferenceProduct_type", fields: [typeId], references: [id])
+  name                      String
+  specifications            Json
+  priceObservationByproduct PriceObservation[] @relation("PriceObservation_product")
+}
+
+model PriceObservation {
+  id               String           @id @default(cuid())
+  productId        String
+  product          ReferenceProduct @relation("PriceObservation_product", fields: [productId], references: [id])
+  reviewerId       String
+  reviewer         User             @relation("PriceObservation_reviewer", fields: [reviewerId], references: [id])
+  platform         String
+  url              String
+  newPrice         Int?
+  listingPrice     Int?
+  transactionPrice Int?
+  currency         String           @default("CNY")
+  observedAt       DateTime
+  verified         Boolean          @default(false)
+  license          String
+  notes            String
+}
+
+model Dataset {
+  id          String @id @default(cuid())
+  name        String @unique
+  source      String
+  license     String
+  purpose     String
+  limitations String
+}
+
+model Demand {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("Demand_user", fields: [userId], references: [id])
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model DormPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("DormPlan_user", fields: [userId], references: [id])
+  input     Json
+  result    Json
+  createdAt DateTime @default(now())
+}
+
+model AiRecord {
+  id                   String         @id @default(cuid())
+  userId               String
+  user                 User           @relation("AiRecord_user", fields: [userId], references: [id])
+  feature              String
+  model                String
+  status               String
+  latencyMs            Int
+  suggestion           Json?
+  createdAt            DateTime       @default(now())
+  aiCorrectionByrecord AiCorrection[] @relation("AiCorrection_record")
+}
+
+model AiCorrection {
+  id        String   @id @default(cuid())
+  recordId  String
+  record    AiRecord @relation("AiCorrection_record", fields: [recordId], references: [id])
+  userId    String
+  user      User     @relation("AiCorrection_user", fields: [userId], references: [id])
+  fields    Json
+  createdAt DateTime @default(now())
+}
+
+model Audit {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("Audit_actor", fields: [actorId], references: [id])
+  action    String
+  entityId  String
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([entityId, createdAt])
+}
+
+model AfterSaleCase {
+  id         String    @id @default(cuid())
+  orderId    String    @unique
+  order      Order     @relation(fields: [orderId], references: [id])
+  reason     String
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  resolution String?
+}
