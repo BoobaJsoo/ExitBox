@@ -1,5 +1,11 @@
 # ExitBox verification
 
+## First hosted release
+
+- Vercel built and deployed commit `dd2f5d8` to [exitbox.vercel.app](https://exitbox.vercel.app). All five Prisma migrations and the initial catalog seed completed on a separate Neon PostgreSQL database.
+- An unauthenticated Edge session opened the homepage, marketplace, sign-in and selling pages. A 390-pixel browser viewport verified the homepage fits the screen. The production administrator signed in and opened the database-backed operations page.
+- The production dependency audit reported zero vulnerabilities. The scheduled run, image upload and a complete purchase on the hosted site remain to be verified. The initial release was uploaded from the committed source. Automatic deployment from GitHub is pending the Vercel Git integration.
+
 ## Storefront and mobile design update
 
 - TypeScript and the production build passed, alongside 17 Vitest and eight Edge tests.
