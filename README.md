@@ -1,5 +1,11 @@
 # ExitBox V1.0
 
+## Classroom website
+
+The [GitHub Pages classroom edition](https://boobajsoo.github.io/ExitBox/) is published from `main` → `/docs`. All 30 sample items and their photos are included. The built-in demo accounts use the same handles and password as the local demo. Orders and applications are stored in the current browser. Switch roles in that browser to test review, and use fictional information and simulated payments.
+
+## Server-backed edition
+
 ExitBox is an independent, Chinese-first campus recommerce application. Sellers can choose consignment or manual buyback item by item. Staff manage physical custody, inspection and listings. Buyers reserve individually tracked items from the warehouse. Administrators verify offline payments, refunds and seller settlements.
 
 ## Start locally
@@ -59,6 +65,6 @@ Browser tests require a seeded demo database and create synthetic records. Use `
 
 ## Deployment prerequisites
 
-For a shareable class demo, connect a GitHub repository to a Node-capable host such as Vercel. See [deployment setup](DEPLOYMENT.md).
+The server-backed edition requires a Node-capable host such as Vercel. See [deployment setup](DEPLOYMENT.md).
 
 Configure a production PostgreSQL database and private durable image storage, expose the app over HTTPS, and set up tested backups for both. Use trusted reverse proxy headers for rate limiting. Define campus service boundaries, inspection standards, payment reconciliation, after-sales terms, refund handling, storage liability and retention policies. Run `npm run ops:deadlines` periodically from your hosting scheduler to queue expirations and missed bookings, then have administrators review the tasks. Post-fulfillment returns and partial refunds need a separate operational workflow. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and [TEST_REPORT.md](TEST_REPORT.md).
