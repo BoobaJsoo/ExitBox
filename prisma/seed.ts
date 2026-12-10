@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { catalog } from "./catalog";
 import { datasets } from "./datasets";
 import { demoDescriptions } from "./demo-content";
@@ -66,16 +67,14 @@ async function main() {
     create: { warehouseId: warehouse.id, label: "DEMO-A01", capacity: 100 }, update: {} });
   const now = new Date();
   const tomorrow = new Date(now.toISOString().slice(0, 10) + "T02:00:00Z");
-  for (const purpose of ["PICKUP_DROP", "PICKUP_HOME", "COLLECTION", "DELIVERY"]) {
-    for (const offset of [1, 2, 3, 7, 14, 28]) {
-      const point = "ExitBox 演示服务点 / Demo desk";
-      const times = purpose === "COLLECTION" || purpose === "DELIVERY" ? checkoutHours : [10];
-      for (const hour of times) {
-        const startsAt = addTime(tomorrow, days(offset) + (hour - 10) * 3600000);
-        await db.slot.upsert({ where: { purpose_point_startsAt: { purpose, point, startsAt } }, create: { purpose, point, startsAt, capacity: 12 }, update: {} });
-      }
-    }
-  }
+  const slots = ["PICKUP_DROP", "PICKUP_HOME", "COLLECTION", "DELIVERY"].flatMap(purpose => {
+    const times = purpose === "COLLECTION" || purpose === "DELIVERY" ? checkoutHours : [10];
+    return [1, 2, 3, 7, 14, 28].flatMap(offset => times.map(hour => ({
+      purpose, point: "ExitBox 演示服务点 / Demo desk", capacity: 12,
+      startsAt: addTime(tomorrow, days(offset) + (hour - 10) * 3600000)
+    })));
+  });
+  await db.slot.createMany({ data: slots, skipDuplicates: true });
   const types = await db.productType.findMany({ include: { category: true }, orderBy: { en: "asc" } });
   const examples = catalog.flatMap(([slug, , , entries]) => entries.slice(0, 4).map(entry => {
     const [zh] = entry.split("|");
@@ -100,8 +99,10 @@ async function main() {
       continue;
     }
     const assetId = randomUUID();
-    await images.save(assetId, photo);
+    const postgresImages = process.env.STORAGE_BACKEND === "postgres";
+    if (!postgresImages) await images.save(assetId, photo);
     await db.$transaction(async tx => {
+      if (postgresImages) await tx.imagePayload.create({ data: { id: assetId, bytes: Uint8Array.from(photo) } });
       const request = await tx.saleRequest.create({ data: { sellerId: seller.id, submissionKey, demo: true } });
       const condition = index % 3 === 0 ? "LIKE_NEW" : index % 3 === 1 ? "GOOD" : "FAIR";
       const item = await tx.item.create({ data: {
@@ -132,8 +133,11 @@ async function main() {
         await tx.fulfillment.create({ data: { orderId: order.id, kind: "COLLECTION", state: "COMPLETED", reference: "DEMO-COLLECTION", completedAt: now } });
         await tx.settlement.create({ data: { orderLineId: line.id, sellerId: seller.id, amount: quote.price * 4 / 5, eligibleAt: now, paidAt: now, paidById: admin.id, reference: "DEMO-SETTLEMENT" } });
       }
-    });
+    }, { timeout: hostedDemo ? 30_000 : 5_000 });
   }
 }
 
-main().catch(error => { console.error("Seed failed", error instanceof Error ? error.name : "UnknownError"); process.exitCode = 1; }).finally(() => db.$disconnect());
+main().catch(error => {
+  console.error("Seed failed", error instanceof Prisma.PrismaClientKnownRequestError ? error.code : error instanceof Error ? error.name : "UnknownError");
+  process.exitCode = 1;
+}).finally(() => db.$disconnect());

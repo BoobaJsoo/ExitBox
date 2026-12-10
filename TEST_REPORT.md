@@ -1,5 +1,11 @@
 # ExitBox verification
 
+## Hosted classroom trial
+
+- Production demo seeding created 30 available listings, a fulfilled sample order, a sample pending consignment, appointment slots and four demo accounts. Only synthetic fixtures were transferred.
+- A fresh Edge session verified that all 30 public listings have distinct, reachable WebP photos. Browser sign-in passed for buyer, seller, staff and demo administrator. The buyer opened the sample order, added an item to the cart, selected an appointment date and reached the time-slot selector. The temporary cart item was removed without placing an order.
+- Type checking, the production build and 17 tests passed. The scheduled run and a newly fulfilled order on the hosted site remain to be verified.
+
 ## First hosted release
 
 - Vercel built and deployed commit `dd2f5d8` to [exitbox.vercel.app](https://exitbox.vercel.app). All five Prisma migrations and the initial catalog seed completed on a separate Neon PostgreSQL database.
