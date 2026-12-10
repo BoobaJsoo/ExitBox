@@ -12,4 +12,8 @@ GitHub stores the project. A Next.js server host executes sign-in, checkout, upl
 
 Local installations can run `npm run ops:deadlines` for deadline processing and use the default filesystem backend. The scheduled production route accepts the hosting service's `Authorization: Bearer <CRON_SECRET>` header. Confirmed offline payment remains a separate admin action.
 
+## Classroom fixtures on a hosted site
+
+Use a classroom database and run `npm run db:seed` with `EXITBOX_DEMO=true`, `EXITBOX_HOSTED_DEMO=true`, `STORAGE_BACKEND=postgres`, and separate random passwords in `EXITBOX_DEMO_BUYER_PASSWORD`, `EXITBOX_DEMO_SELLER_PASSWORD`, `EXITBOX_DEMO_STAFF_PASSWORD`, and `EXITBOX_DEMO_ADMIN_PASSWORD`. Supply these only to the trusted seed process. An existing demo account keeps its original password and history when the seed is rerun. Enable `EXITBOX_DEMO=true` on the classroom hosting project and redeploy to allow the seeded accounts to sign in. Share customer credentials with testers and keep operations credentials with the operator.
+
 [GitHub Pages hosting scope](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) · [Vercel Git integration](https://vercel.com/docs/git) · [Vercel scheduled jobs](https://vercel.com/docs/cron-jobs)

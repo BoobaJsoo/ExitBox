@@ -10,7 +10,23 @@ import { images } from "../lib/storage";
 import { addTime, days } from "../lib/rules";
 import { checkoutHours } from "../lib/policies";
 
+const demoAccounts = [
+  ["seller", "CUSTOMER"], ["buyer", "CUSTOMER"], ["staff", "STAFF"], ["admin", "ADMIN"]
+] as const;
+
 async function main() {
+  const demo = process.env.EXITBOX_DEMO === "true";
+  const databaseUrl = process.env.DATABASE_URL;
+  const hostedDemo = process.env.EXITBOX_HOSTED_DEMO === "true";
+  const localHost = databaseUrl && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(databaseUrl).hostname);
+  if (demo && databaseUrl && !localHost && !hostedDemo) {
+    throw new Error("Hosted demo seeds require EXITBOX_HOSTED_DEMO=true and separate account passwords");
+  }
+  const demoPasswords = demoAccounts.map(([name]) => hostedDemo ? process.env[`EXITBOX_DEMO_${name.toUpperCase()}_PASSWORD`] ?? "" : "ExitBoxDemo2026!");
+  if (demo && hostedDemo && (new Set(demoPasswords).size !== demoAccounts.length || demoPasswords.some(password =>
+    password.length < 24 || Buffer.byteLength(password) > 72))) {
+    throw new Error("Hosted demo accounts require four distinct passwords of at least 24 characters and at most 72 bytes");
+  }
   const warehouse = await db.warehouse.upsert({ where: { name: "ExitBox 01" }, update: {}, create: { name: "ExitBox 01" } });
   for (const [slug, zh, en, types] of catalog) {
     const category = await db.category.upsert({ where: { slug }, create: { slug, zh, en }, update: { zh, en } });
@@ -26,7 +42,7 @@ async function main() {
   for (const source of datasets) {
     await db.dataset.upsert({ where: { name: source.name }, create: source, update: source });
   }
-  if (process.env.EXITBOX_DEMO !== "true") {
+  if (!demo) {
     const email = process.env.EXITBOX_ADMIN_EMAIL;
     const password = process.env.EXITBOX_ADMIN_PASSWORD;
     if (email && password && password.length >= 14 && Buffer.byteLength(password) <= 72) {
@@ -36,13 +52,15 @@ async function main() {
     }
     return;
   }
-  const hash = await bcrypt.hash("ExitBoxDemo2026!", 12);
-  const actors = await Promise.all(([
-    ["seller", "CUSTOMER"], ["buyer", "CUSTOMER"], ["staff", "STAFF"], ["admin", "ADMIN"]
-  ] as const).map(([name, role]) => db.user.upsert({
+  const hashes = hostedDemo ? await Promise.all(demoPasswords.map(password => bcrypt.hash(password, 12))) :
+    Array<string>(demoAccounts.length).fill(await bcrypt.hash(demoPasswords[0], 12));
+  const actors = await Promise.all(demoAccounts.map(([name, role], index) => db.user.upsert({
     where: { email: name + "@demo.exitbox.test" }, update: {},
-    create: { email: name + "@demo.exitbox.test", name: "Demo " + name, role, demo: true, passwordHash: hash }
+    create: { email: name + "@demo.exitbox.test", name: "Demo " + name, role, demo: true, passwordHash: hashes[index] }
   })));
+  if (actors.some((actor, index) => !actor.demo || actor.role !== demoAccounts[index][1])) {
+    throw new Error("An existing account conflicts with a demo account");
+  }
   const [seller, buyer, staff, admin] = actors;
   const location = await db.location.upsert({ where: { warehouseId_label: { warehouseId: warehouse.id, label: "DEMO-A01" } },
     create: { warehouseId: warehouse.id, label: "DEMO-A01", capacity: 100 }, update: {} });
