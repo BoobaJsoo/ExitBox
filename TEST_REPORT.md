@@ -1,5 +1,11 @@
 # ExitBox verification
 
+## GitHub Pages classroom edition
+
+- The [classroom site](https://boobajsoo.github.io/ExitBox/) opened in the user's ordinary Edge window over a direct connection. GitHub Pages publishes the static site from `main` → `/docs`.
+- A 390-pixel Edge test ran against the published URL. The test covered all 30 product cards, a sample photo, search, the original demo login, cart selection, collection versus delivery fields, one-hour appointment slots, order persistence, consignment terms and operations review in the same browser.
+- JavaScript syntax checks, 17 server-edition tests, its production build and TypeScript passed. The classroom website keeps login and trial records in each browser and simulates review and checkout.
+
 ## Hosted classroom trial
 
 - Production demo seeding created 30 available listings, a fulfilled sample order, a sample pending consignment, appointment slots and four demo accounts. Only synthetic fixtures were transferred.
