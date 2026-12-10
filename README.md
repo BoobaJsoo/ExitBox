@@ -2,7 +2,7 @@
 
 ## Classroom website
 
-The [GitHub Pages classroom edition](https://boobajsoo.github.io/ExitBox/) is published from `main` → `/docs`. All 30 sample items and their photos are included. The built-in demo accounts use the same handles and password as the local demo. Orders and applications are stored in the current browser. Switch roles in that browser to test review, and use fictional information and simulated payments.
+The [GitHub Pages site](https://boobajsoo.github.io/ExitBox/) is published from `main` → `/docs`. It uses the same responsive interface on desktop and mobile, with a marketplace, checkout, selling, operations and a dorm planner. The built-in accounts use the local fixture credentials. Orders and applications are stored in the current browser. Switch roles in that browser to test review. The planner runs in inventory-matching mode on Pages, and the photo flow carries images into the manual submission form. Run `npm run test:pages` for the browser workflow checks.
 
 ## Server-backed edition
 
