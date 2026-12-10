@@ -1,5 +1,9 @@
 # Shareable ExitBox deployment
 
+## Shared website and local preview
+
+The GitHub Pages entry links to the full Next.js site. Vercel uses the secret `EXITBOX_SHARED_DATABASE_URL` when set. The synced local preview uses the shared database as `DATABASE_URL` and sets `STORAGE_BACKEND=postgres`. The original local database and the previous hosted database are retained. Use a separate database for database integration tests and seeds. Browser storage from the earlier static site is separate from PostgreSQL.
+
 GitHub stores the project. A Next.js server host executes sign-in, checkout, uploads, staff actions and the expiry job. The checked-in `vercel.json` can import a connected GitHub repository and schedules the deadline handler daily at 09:00 Asia/Shanghai.
 
 ## Configure a class environment

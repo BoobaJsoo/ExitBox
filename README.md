@@ -1,8 +1,8 @@
 # ExitBox V1.0
 
-## Classroom website
+## Website
 
-The [GitHub Pages site](https://boobajsoo.github.io/ExitBox/) is published from `main` → `/docs`. It uses the same responsive interface on desktop and mobile, with a marketplace, checkout, selling, operations and a dorm planner. The built-in accounts use the local fixture credentials. Orders and applications are stored in the current browser. Switch roles in that browser to test review. The planner runs in inventory-matching mode on Pages, and the photo flow carries images into the manual submission form. Run `npm run test:pages` for the browser workflow checks.
+The [GitHub Pages entry](https://boobajsoo.github.io/ExitBox/) opens the [full ExitBox site](https://exitbox.vercel.app/). The full site and the configured local preview use the same PostgreSQL database and image storage. The previous Pages interface is available at `browser-preview.html` for viewing records that were stored in that browser.
 
 ## Server-backed edition
 

@@ -18,13 +18,16 @@ async function main() {
   });
   const published = process.env.EXITBOX_PAGES_URL;
   if (!published) await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const base = published || 'http://127.0.0.1:' + server.address().port + '/ExitBox/';
+  const entry = published || 'http://127.0.0.1:' + server.address().port + '/ExitBox/';
+  const base = new URL('browser-preview.html', entry).href;
   const browser = await chromium.launch({ channel: 'msedge' });
   let step = 'desktop homepage';
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.goto(entry);
+    await expect(page.getByRole('link', { name: '进入 ExitBox' })).toHaveAttribute('href', 'https://exitbox.vercel.app/');
     const open = async path => {
       await page.goto(base + path);
       await expect(page.locator('main h1')).toBeVisible();

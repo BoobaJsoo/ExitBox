@@ -1,7 +1,9 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 
 const globalDb = globalThis as typeof globalThis & { exitboxDb?: PrismaClient };
-export const db = globalDb.exitboxDb ?? new PrismaClient();
+export const db = globalDb.exitboxDb ?? new PrismaClient(
+  process.env.EXITBOX_SHARED_DATABASE_URL ? { datasourceUrl: process.env.EXITBOX_SHARED_DATABASE_URL } : undefined
+);
 if (process.env.NODE_ENV !== "production") globalDb.exitboxDb = db;
 export type Tx = Prisma.TransactionClient;
 
