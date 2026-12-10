@@ -1,4 +1,4 @@
-import { products } from './catalog.js';
+import { products } from './catalog.js?v=2';
 
 const main = document.querySelector('main');
 const accountLink = document.querySelector('#account-link');

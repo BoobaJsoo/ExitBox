@@ -2,6 +2,7 @@
 
 ## GitHub Pages classroom edition
 
+- The 30 product condition labels are checked against the Chinese labels in the server-backed edition after repairing the catalog export encoding.
 - The [classroom site](https://boobajsoo.github.io/ExitBox/) opened in the user's ordinary Edge window over a direct connection. GitHub Pages publishes the static site from `main` → `/docs`.
 - A 390-pixel Edge test ran against the published URL. The test covered all 30 product cards, a sample photo, search, the original demo login, cart selection, collection versus delivery fields, one-hour appointment slots, order persistence, consignment terms and operations review in the same browser.
 - JavaScript syntax checks, 17 server-edition tests, its production build and TypeScript passed. The classroom website keeps login and trial records in each browser and simulates review and checkout.
